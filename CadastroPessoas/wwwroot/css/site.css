@@ -22,3 +22,11 @@ body {
 .btn {
     font-size: .9rem;
 }
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.table tbody tr.cursor-pointer:hover td {
+    background-color: #f0f4ff;
+}

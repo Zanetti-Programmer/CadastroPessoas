@@ -1,18 +1,47 @@
 (function () {
     'use strict';
 
+    // ── Máscara de telefone ────────────────────────────────────────────────────
+    function mascararTelefone(valor) {
+        var v = (valor || '').replace(/\D/g, '').substring(0, 11);
+        if (v.length === 0) return '';
+        if (v.length <= 2)  return '(' + v;
+        if (v.length <= 6)  return '(' + v.substring(0, 2) + ') ' + v.substring(2);
+        if (v.length <= 10) return '(' + v.substring(0, 2) + ') ' + v.substring(2, 6) + '-' + v.substring(6);
+        return '(' + v.substring(0, 2) + ') ' + v.substring(2, 7) + '-' + v.substring(7);
+    }
+
+    ko.bindingHandlers.phoneMask = {
+        init: function (element, valueAccessor) {
+            var obs = valueAccessor();
+            if (obs()) { var m = mascararTelefone(obs()); element.value = m; obs(m); }
+            ko.utils.registerEventHandler(element, 'input', function () {
+                var m = mascararTelefone(element.value);
+                element.value = m;
+                obs(m);
+            });
+        },
+        update: function (element, valueAccessor) {
+            var v = ko.unwrap(valueAccessor()) || '';
+            var m = mascararTelefone(v);
+            if (element.value !== m) element.value = m;
+        }
+    };
+
+    // ── ViewModel ──────────────────────────────────────────────────────────────
     function PessoasViewModel() {
         var self = this;
 
-        // ── Estado ─────────────────────────────────────────────────────────────
-        self.pessoas        = ko.observableArray([]);
-        self.carregando     = ko.observable(true);
-        self.salvando       = ko.observable(false);
+        // Estado
+        self.pessoas          = ko.observableArray([]);
+        self.carregando       = ko.observable(true);
+        self.salvando         = ko.observable(false);
         self.exibirFormulario = ko.observable(false);
-        self.erro           = ko.observable('');
-        self.termoBusca     = ko.observable('');
+        self.erro             = ko.observable('');
+        self.termoBusca       = ko.observable('');
+        self.pessoaSelecionada = ko.observable(null);
 
-        // ── Formulário ─────────────────────────────────────────────────────────
+        // Formulário
         self.form = {
             id:             ko.observable(null),
             nome:           ko.observable(''),
@@ -42,6 +71,22 @@
             });
         });
 
+        // Preview de idade no formulário (atualiza em tempo real)
+        self.idadePreview = ko.computed(function () {
+            var data = self.form.dataNascimento();
+            if (!data) return '';
+            var idade = self.calcularIdade(data);
+            if (isNaN(idade) || idade < 0 || idade > 150) return '';
+            return idade + ' anos';
+        });
+
+        // Estado visual do campo email ('' | 'valido' | 'invalido')
+        self.emailStatus = ko.computed(function () {
+            var v = self.form.email();
+            if (!v) return '';
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'valido' : 'invalido';
+        });
+
         // ── Utilitários ────────────────────────────────────────────────────────
         self.formatarData = function (valor) {
             if (!valor) return '';
@@ -50,6 +95,7 @@
         };
 
         self.calcularIdade = function (dataNascimento) {
+            if (!dataNascimento) return NaN;
             var hoje = new Date();
             var nasc = new Date(dataNascimento.substring(0, 10) + 'T00:00:00');
             var idade = hoje.getFullYear() - nasc.getFullYear();
@@ -58,12 +104,11 @@
             return idade;
         };
 
-        // ── Validação (client-side, espelha as regras do servidor) ─────────────
+        // ── Validação client-side ──────────────────────────────────────────────
         self.validarForm = function () {
             self.erros.nome('');
             self.erros.email('');
             self.erros.dataNascimento('');
-
             var ok = true;
 
             if (!self.form.nome() || self.form.nome().trim().length < 2) {
@@ -71,8 +116,7 @@
                 ok = false;
             }
 
-            var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!self.form.email() || !emailRegex.test(self.form.email())) {
+            if (self.emailStatus() !== 'valido') {
                 self.erros.email('Informe um e-mail válido.');
                 ok = false;
             }
@@ -88,19 +132,13 @@
             return ok;
         };
 
-        // ── Operações CRUD ─────────────────────────────────────────────────────
+        // ── CRUD ───────────────────────────────────────────────────────────────
         self.carregar = function () {
             self.carregando(true);
             fetch('/api/pessoas')
                 .then(function (r) { return r.json(); })
-                .then(function (dados) {
-                    self.pessoas(dados);
-                    self.carregando(false);
-                })
-                .catch(function () {
-                    self.erro('Erro ao carregar os dados. Verifique a conexão.');
-                    self.carregando(false);
-                });
+                .then(function (dados) { self.pessoas(dados); self.carregando(false); })
+                .catch(function () { self.erro('Erro ao carregar os dados.'); self.carregando(false); });
         };
 
         self.novoCadastro = function () {
@@ -114,15 +152,10 @@
             self.form.id(pessoa.id);
             self.form.nome(pessoa.nome);
             self.form.email(pessoa.email);
-            // A API retorna datas como "1990-06-15T00:00:00" — pegamos só os 10 primeiros chars
-            self.form.dataNascimento(pessoa.dataNascimento
-                ? pessoa.dataNascimento.substring(0, 10)
-                : '');
-            self.form.telefone(pessoa.telefone || '');
+            self.form.dataNascimento(pessoa.dataNascimento ? pessoa.dataNascimento.substring(0, 10) : '');
+            self.form.telefone(mascararTelefone(pessoa.telefone || ''));
             self.form.observacoes(pessoa.observacoes || '');
-            self.erros.nome('');
-            self.erros.email('');
-            self.erros.dataNascimento('');
+            self.erros.nome(''); self.erros.email(''); self.erros.dataNascimento('');
             self.exibirFormulario(true);
             self.erro('');
             window.scrollTo(0, 0);
@@ -147,61 +180,46 @@
             self.salvando(true);
             self.erro('');
 
-            fetch(url, {
-                method:  method,
-                headers: { 'Content-Type': 'application/json' },
-                body:    JSON.stringify(payload)
-            })
-            .then(function (r) {
-                if (!r.ok) {
-                    return r.json().then(function (e) { throw e; });
-                }
-            })
-            .then(function () {
-                self.exibirFormulario(false);
-                self.limparForm();
-                self.carregar();
-            })
-            .catch(function (e) {
-                self.erro((e && e.erro) ? e.erro : 'Ocorreu um erro ao salvar. Tente novamente.');
-            })
-            .finally(function () {
-                self.salvando(false);
-            });
+            fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+                .then(function (r) { if (!r.ok) return r.json().then(function (e) { throw e; }); })
+                .then(function () { self.exibirFormulario(false); self.limparForm(); self.carregar(); })
+                .catch(function (e) { self.erro((e && e.erro) ? e.erro : 'Erro ao salvar. Tente novamente.'); })
+                .finally(function () { self.salvando(false); });
         };
 
         self.excluir = function (pessoa) {
-            if (!confirm('Deseja excluir "' + pessoa.nome + '"? Esta ação não pode ser desfeita.')) return;
-
+            if (!confirm('Deseja excluir "' + pessoa.nome + '"?\nEsta ação não pode ser desfeita.')) return;
             fetch('/api/pessoas/' + pessoa.id, { method: 'DELETE' })
-                .then(function (r) {
-                    if (!r.ok) throw new Error();
-                    self.carregar();
-                })
-                .catch(function () {
-                    self.erro('Erro ao excluir a pessoa. Tente novamente.');
-                });
+                .then(function (r) { if (!r.ok) throw new Error(); self.carregar(); })
+                .catch(function () { self.erro('Erro ao excluir. Tente novamente.'); });
         };
 
-        self.cancelar = function () {
-            self.exibirFormulario(false);
-            self.limparForm();
-            self.erro('');
-        };
+        self.cancelar = function () { self.exibirFormulario(false); self.limparForm(); self.erro(''); };
 
         self.limparForm = function () {
-            self.form.id(null);
-            self.form.nome('');
-            self.form.email('');
-            self.form.dataNascimento('');
-            self.form.telefone('');
-            self.form.observacoes('');
-            self.erros.nome('');
-            self.erros.email('');
-            self.erros.dataNascimento('');
+            self.form.id(null); self.form.nome(''); self.form.email('');
+            self.form.dataNascimento(''); self.form.telefone(''); self.form.observacoes('');
+            self.erros.nome(''); self.erros.email(''); self.erros.dataNascimento('');
         };
 
-        // Carrega ao iniciar
+        // ── Modal de detalhes ─────────────────────────────────────────────────
+        self.verDetalhes = function (pessoa) {
+            self.pessoaSelecionada(pessoa);
+            new bootstrap.Modal(document.getElementById('modalDetalhes')).show();
+        };
+
+        self.editarDaModal = function () {
+            var modalEl = document.getElementById('modalDetalhes');
+            bootstrap.Modal.getInstance(modalEl).hide();
+            self.editar(self.pessoaSelecionada());
+        };
+
+        self.excluirDaModal = function () {
+            var modalEl = document.getElementById('modalDetalhes');
+            bootstrap.Modal.getInstance(modalEl).hide();
+            self.excluir(self.pessoaSelecionada());
+        };
+
         self.carregar();
     }
 
