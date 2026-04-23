@@ -88,6 +88,10 @@
         });
 
         // ── Utilitários ────────────────────────────────────────────────────────
+        self.formatarTelefone = function (valor) {
+            return mascararTelefone(valor) || '—';
+        };
+
         self.formatarData = function (valor) {
             if (!valor) return '';
             var d = new Date(valor.substring(0, 10) + 'T00:00:00');

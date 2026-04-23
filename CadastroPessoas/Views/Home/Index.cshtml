@@ -113,7 +113,7 @@
                     <td class="text-muted" data-bind="text: email"></td>
                     <td data-bind="text: $root.formatarData(dataNascimento)"></td>
                     <td data-bind="text: $root.calcularIdade(dataNascimento) + ' anos'"></td>
-                    <td data-bind="text: telefone || '—'"></td>
+                    <td data-bind="text: $root.formatarTelefone(telefone)"></td>
                     <td class="text-end pe-3" data-bind="click: function(d, e){ e.stopPropagation() }">
                         <button class="btn btn-sm btn-outline-primary me-1"
                                 data-bind="click: $root.editar">Editar</button>
@@ -154,7 +154,7 @@
                         <dd class="col-7" data-bind="text: $root.calcularIdade(dataNascimento) + ' anos'"></dd>
 
                         <dt class="col-5 text-muted fw-normal">Telefone</dt>
-                        <dd class="col-7" data-bind="text: telefone || '—'"></dd>
+                        <dd class="col-7" data-bind="text: $root.formatarTelefone(telefone)"></dd>
 
                         <!-- ko if: observacoes -->
                         <dt class="col-5 text-muted fw-normal">Observações</dt>
