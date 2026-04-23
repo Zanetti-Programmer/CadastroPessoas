@@ -45,13 +45,13 @@
         // ── Utilitários ────────────────────────────────────────────────────────
         self.formatarData = function (valor) {
             if (!valor) return '';
-            var d = new Date(valor + 'T00:00:00');
+            var d = new Date(valor.substring(0, 10) + 'T00:00:00');
             return d.toLocaleDateString('pt-BR');
         };
 
         self.calcularIdade = function (dataNascimento) {
             var hoje = new Date();
-            var nasc = new Date(dataNascimento + 'T00:00:00');
+            var nasc = new Date(dataNascimento.substring(0, 10) + 'T00:00:00');
             var idade = hoje.getFullYear() - nasc.getFullYear();
             var m = hoje.getMonth() - nasc.getMonth();
             if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
