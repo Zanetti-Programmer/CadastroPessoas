@@ -1,0 +1,128 @@
+@{
+    ViewData["Title"] = "Pessoas";
+}
+
+<div id="app">
+
+    <!-- Alerta de erro global -->
+    <div class="alert alert-danger alert-dismissible" role="alert"
+         data-bind="visible: erro, text: erro">
+        <button type="button" class="btn-close" data-bind="click: function(){ erro('') }"></button>
+    </div>
+
+    <!-- Formulário de cadastro / edição -->
+    <div class="card mb-4 shadow-sm" data-bind="visible: exibirFormulario">
+        <div class="card-header">
+            <h5 class="mb-0" data-bind="text: tituloFormulario"></h5>
+        </div>
+        <div class="card-body">
+            <form data-bind="submit: salvar" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Nome <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control"
+                               data-bind="value: form.nome, css: {'is-invalid': erros.nome}" />
+                        <div class="invalid-feedback" data-bind="text: erros.nome"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">E-mail <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control"
+                               data-bind="value: form.email, css: {'is-invalid': erros.email}" />
+                        <div class="invalid-feedback" data-bind="text: erros.email"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Data de Nascimento <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control"
+                               data-bind="value: form.dataNascimento, css: {'is-invalid': erros.dataNascimento}" />
+                        <div class="invalid-feedback" data-bind="text: erros.dataNascimento"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Telefone</label>
+                        <input type="text" class="form-control" placeholder="(00) 00000-0000"
+                               data-bind="value: form.telefone" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Observações</label>
+                        <textarea class="form-control" rows="2"
+                                  data-bind="value: form.observacoes"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"
+                            data-bind="disable: salvando">
+                        <span data-bind="visible: !salvando()">Salvar</span>
+                        <span class="spinner-border spinner-border-sm me-1"
+                              data-bind="visible: salvando"></span>
+                        <span data-bind="visible: salvando">Salvando…</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary"
+                            data-bind="click: cancelar">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toolbar: botão novo + busca -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <button class="btn btn-success"
+                data-bind="click: novoCadastro, visible: !exibirFormulario()">
+            + Nova Pessoa
+        </button>
+        <input type="search" class="form-control" style="max-width:280px"
+               placeholder="Buscar por nome ou e-mail…"
+               data-bind="value: termoBusca, valueUpdate: 'input'" />
+    </div>
+
+    <!-- Tabela de listagem -->
+    <div class="card shadow-sm">
+        <div class="text-center py-5" data-bind="visible: carregando">
+            <div class="spinner-border text-primary"></div>
+            <p class="mt-2 text-muted">Carregando…</p>
+        </div>
+
+        <table class="table table-hover align-middle mb-0"
+               data-bind="visible: !carregando()">
+            <thead class="table-light">
+                <tr>
+                    <th>Nome</th>
+                    <th>E-mail</th>
+                    <th>Nascimento</th>
+                    <th>Idade</th>
+                    <th>Telefone</th>
+                    <th class="text-end pe-3">Ações</th>
+                </tr>
+            </thead>
+            <tbody data-bind="foreach: pessoasFiltradas">
+                <tr>
+                    <td data-bind="text: nome"></td>
+                    <td data-bind="text: email"></td>
+                    <td data-bind="text: $root.formatarData(dataNascimento)"></td>
+                    <td data-bind="text: $root.calcularIdade(dataNascimento) + ' anos'"></td>
+                    <td data-bind="text: telefone || '—'"></td>
+                    <td class="text-end pe-3">
+                        <button class="btn btn-sm btn-outline-primary me-1"
+                                data-bind="click: $root.editar">Editar</button>
+                        <button class="btn btn-sm btn-outline-danger"
+                                data-bind="click: $root.excluir">Excluir</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="text-center py-5 text-muted"
+             data-bind="visible: !carregando() && pessoasFiltradas().length === 0">
+            Nenhuma pessoa encontrada.
+        </div>
+    </div>
+
+    <div class="text-muted small mt-2"
+         data-bind="visible: pessoasFiltradas().length > 0">
+        <span data-bind="text: pessoasFiltradas().length"></span> registro(s) encontrado(s)
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="~/js/pessoas.viewmodel.js"></script>
+}

@@ -1,0 +1,20 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.swp
+*~
+
+## Publish
+publish/
+
+## NuGet
+packages/
+*.nupkg
+project.lock.json
+
+## Secrets / local settings
+appsettings.*.local.json
+secrets.json

@@ -1,0 +1,24 @@
+body {
+    background-color: #f4f6f9;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+}
+
+.table thead th {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #6c757d;
+    border-bottom-width: 1px;
+}
+
+.navbar {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .15);
+}
+
+.btn {
+    font-size: .9rem;
+}
