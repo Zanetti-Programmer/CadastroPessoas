@@ -4,21 +4,17 @@
 
 <div id="app">
 
-    <!-- Alerta global -->
-    <div class="alert alert-danger alert-dismissible" role="alert"
-         data-bind="visible: erro, text: erro">
-        <button type="button" class="btn-close" data-bind="click: function(){ erro('') }"></button>
-    </div>
-
-    <!-- Formulário de cadastro / edição -->
+    <!-- ── Formulário ──────────────────────────────────────────────────────── -->
     <div class="card mb-4 shadow-sm" data-bind="visible: exibirFormulario">
-        <div class="card-header bg-white border-bottom">
+        <div class="card-header bg-white border-bottom d-flex align-items-center">
             <h5 class="mb-0 fw-semibold" data-bind="text: tituloFormulario"></h5>
         </div>
         <div class="card-body">
             <form data-bind="submit: salvar" novalidate>
-                <div class="row g-3">
 
+                <!-- Dados pessoais -->
+                <h6 class="text-muted text-uppercase small fw-semibold mb-3 mt-1">Dados Pessoais</h6>
+                <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-medium">Nome <span class="text-danger">*</span></label>
                         <input type="text" class="form-control"
@@ -41,15 +37,27 @@
                     </div>
 
                     <div class="col-md-4">
+                        <label class="form-label fw-medium">CPF</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="000.000.000-00"
+                                   data-bind="cpfMask: form.cpf,
+                                              css: {'is-invalid': erros.cpf,
+                                                    'is-valid': cpfStatus() === 'valido' && !erros.cpf()}" />
+                            <span class="input-group-text text-success" data-bind="visible: cpfStatus() === 'valido' && !erros.cpf()">&#10003;</span>
+                            <span class="input-group-text text-danger"  data-bind="visible: cpfStatus() === 'invalido'">&#10007;</span>
+                        </div>
+                        <div class="invalid-feedback" data-bind="text: erros.cpf"></div>
+                    </div>
+
+                    <div class="col-md-4">
                         <label class="form-label fw-medium">Data de Nascimento <span class="text-danger">*</span></label>
                         <input type="date" class="form-control"
                                data-bind="value: form.dataNascimento,
                                           css: {'is-invalid': erros.dataNascimento,
                                                 'is-valid': !erros.dataNascimento() && idadePreview()}" />
                         <div class="invalid-feedback" data-bind="text: erros.dataNascimento"></div>
-                        <div class="form-text text-success fw-medium" data-bind="visible: idadePreview() && !erros.dataNascimento()">
-                            <span data-bind="text: idadePreview()"></span>
-                        </div>
+                        <div class="form-text text-success fw-medium"
+                             data-bind="visible: idadePreview() && !erros.dataNascimento(), text: idadePreview()"></div>
                     </div>
 
                     <div class="col-md-4">
@@ -57,15 +65,65 @@
                         <input type="text" class="form-control" placeholder="(00) 00000-0000"
                                data-bind="phoneMask: form.telefone" />
                     </div>
+                </div>
 
-                    <div class="col-12">
-                        <label class="form-label fw-medium">Observações</label>
-                        <textarea class="form-control" rows="2"
-                                  data-bind="value: form.observacoes"></textarea>
+                <!-- Endereço -->
+                <h6 class="text-muted text-uppercase small fw-semibold mb-3 mt-4">Endereço</h6>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-medium">CEP</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="00000-000"
+                                   data-bind="cepMask: form.cep" />
+                            <button type="button" class="btn btn-outline-secondary" title="Buscar CEP"
+                                    data-bind="click: buscarCep, disable: buscandoCep">
+                                <span data-bind="visible: !buscandoCep()">&#128269;</span>
+                                <span class="spinner-border spinner-border-sm" data-bind="visible: buscandoCep"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label fw-medium">Logradouro</label>
+                        <input type="text" class="form-control" data-bind="value: form.logradouro" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-medium">Número</label>
+                        <input type="text" class="form-control" data-bind="value: form.numero" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-medium">Complemento</label>
+                        <input type="text" class="form-control" data-bind="value: form.complemento" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium">Bairro</label>
+                        <input type="text" class="form-control" data-bind="value: form.bairro" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium">Cidade</label>
+                        <input type="text" class="form-control" data-bind="value: form.cidade" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label fw-medium">UF</label>
+                        <input type="text" class="form-control text-uppercase" maxlength="2"
+                               data-bind="value: form.uf" />
                     </div>
                 </div>
 
-                <div class="mt-3 d-flex gap-2">
+                <!-- Observações -->
+                <div class="row g-3 mt-0">
+                    <div class="col-12">
+                        <label class="form-label fw-medium">Observações</label>
+                        <textarea class="form-control" rows="2" data-bind="value: form.observacoes"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
                     <button type="submit" class="btn btn-primary px-4" data-bind="disable: salvando">
                         <span data-bind="visible: !salvando()">Salvar</span>
                         <span data-bind="visible: salvando">
@@ -78,9 +136,10 @@
         </div>
     </div>
 
-    <!-- Toolbar -->
+    <!-- ── Toolbar ─────────────────────────────────────────────────────────── -->
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <button class="btn btn-success px-3" data-bind="click: novoCadastro, visible: !exibirFormulario()">
+        <button class="btn btn-success px-3"
+                data-bind="click: novoCadastro, visible: !exibirFormulario()">
             + Nova Pessoa
         </button>
         <input type="search" class="form-control" style="max-width:280px"
@@ -88,7 +147,7 @@
                data-bind="value: termoBusca, valueUpdate: 'input'" />
     </div>
 
-    <!-- Tabela -->
+    <!-- ── Tabela ──────────────────────────────────────────────────────────── -->
     <div class="card shadow-sm">
         <div class="text-center py-5" data-bind="visible: carregando">
             <div class="spinner-border text-primary"></div>
@@ -98,23 +157,29 @@
         <table class="table table-hover align-middle mb-0" data-bind="visible: !carregando()">
             <thead class="table-light">
                 <tr>
-                    <th>Nome</th>
-                    <th>E-mail</th>
-                    <th>Nascimento</th>
+                    <th class="cursor-pointer" data-bind="click: function(){ ordenarPor('nome') }">
+                        Nome<span data-bind="text: iconeSort('nome')"></span>
+                    </th>
+                    <th class="cursor-pointer" data-bind="click: function(){ ordenarPor('email') }">
+                        E-mail<span data-bind="text: iconeSort('email')"></span>
+                    </th>
+                    <th class="cursor-pointer" data-bind="click: function(){ ordenarPor('dataNascimento') }">
+                        Nascimento<span data-bind="text: iconeSort('dataNascimento')"></span>
+                    </th>
                     <th>Idade</th>
                     <th>Telefone</th>
                     <th class="text-end pe-3">Ações</th>
                 </tr>
             </thead>
-            <tbody data-bind="foreach: pessoasFiltradas">
+            <tbody data-bind="foreach: pessoasPaginadas">
                 <tr class="cursor-pointer" title="Clique para ver detalhes"
                     data-bind="click: $root.verDetalhes">
-                    <td data-bind="text: nome"></td>
+                    <td class="fw-medium" data-bind="text: nome"></td>
                     <td class="text-muted" data-bind="text: email"></td>
                     <td data-bind="text: $root.formatarData(dataNascimento)"></td>
                     <td data-bind="text: $root.calcularIdade(dataNascimento) + ' anos'"></td>
                     <td data-bind="text: $root.formatarTelefone(telefone)"></td>
-                    <td class="text-end pe-3" data-bind="click: function(d, e){ e.stopPropagation() }">
+                    <td class="text-end pe-3" data-bind="click: function(d,e){ e.stopPropagation() }">
                         <button class="btn btn-sm btn-outline-primary me-1"
                                 data-bind="click: $root.editar">Editar</button>
                         <button class="btn btn-sm btn-outline-danger"
@@ -125,16 +190,37 @@
         </table>
 
         <div class="text-center py-5 text-muted"
-             data-bind="visible: !carregando() && pessoasFiltradas().length === 0">
+             data-bind="visible: !carregando() && pessoasPaginadas().length === 0">
             Nenhuma pessoa encontrada.
         </div>
     </div>
 
-    <div class="text-muted small mt-2" data-bind="visible: pessoasFiltradas().length > 0">
-        <span data-bind="text: pessoasFiltradas().length"></span> registro(s) encontrado(s)
+    <!-- ── Rodapé: contagem + paginação ───────────────────────────────────── -->
+    <div class="d-flex justify-content-between align-items-center mt-3"
+         data-bind="visible: !carregando() && totalRegistros() > 0">
+
+        <span class="text-muted small">
+            <span data-bind="text: totalRegistros()"></span> registro(s) encontrado(s)
+        </span>
+
+        <nav data-bind="visible: totalPaginas() > 1">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" data-bind="css: { disabled: paginaAtual() === 1 }">
+                    <a class="page-link" data-bind="click: paginaAnterior">&#8249;</a>
+                </li>
+                <!-- ko foreach: paginas() -->
+                <li class="page-item" data-bind="css: { active: $data === $root.paginaAtual() }">
+                    <a class="page-link" data-bind="text: $data, click: function(){ $root.irParaPagina($data) }"></a>
+                </li>
+                <!-- /ko -->
+                <li class="page-item" data-bind="css: { disabled: paginaAtual() === totalPaginas() }">
+                    <a class="page-link" data-bind="click: proximaPagina">&#8250;</a>
+                </li>
+            </ul>
+        </nav>
     </div>
 
-    <!-- Modal de detalhes -->
+    <!-- ── Modal de detalhes ──────────────────────────────────────────────── -->
     <div class="modal fade" id="modalDetalhes" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content" data-bind="with: pessoaSelecionada">
@@ -143,9 +229,12 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <dl class="row mb-0">
+                    <dl class="row mb-0 row-gap-1">
                         <dt class="col-5 text-muted fw-normal">E-mail</dt>
                         <dd class="col-7 fw-medium" data-bind="text: email"></dd>
+
+                        <dt class="col-5 text-muted fw-normal">CPF</dt>
+                        <dd class="col-7" data-bind="text: $root.formatarCpf(cpf)"></dd>
 
                         <dt class="col-5 text-muted fw-normal">Nascimento</dt>
                         <dd class="col-7" data-bind="text: $root.formatarData(dataNascimento)"></dd>
@@ -156,13 +245,26 @@
                         <dt class="col-5 text-muted fw-normal">Telefone</dt>
                         <dd class="col-7" data-bind="text: $root.formatarTelefone(telefone)"></dd>
 
+                        <!-- ko if: logradouro -->
+                        <dt class="col-5 text-muted fw-normal border-top pt-2 mt-1">Endereço</dt>
+                        <dd class="col-7 border-top pt-2 mt-1">
+                            <span data-bind="text: logradouro"></span>
+                            <!-- ko if: numero -->, <span data-bind="text: numero"></span><!-- /ko -->
+                            <!-- ko if: complemento --> <span class="text-muted" data-bind="text: complemento"></span><!-- /ko -->
+                            <!-- ko if: bairro --><br><span data-bind="text: bairro"></span><!-- /ko -->
+                            <!-- ko if: cidade --><br><span data-bind="text: cidade"></span><!-- ko if: uf --> – <span data-bind="text: uf"></span><!-- /ko --><!-- /ko -->
+                            <!-- ko if: cep --><br><span class="text-muted small" data-bind="text: $root.formatarCep(cep)"></span><!-- /ko -->
+                        </dd>
+                        <!-- /ko -->
+
                         <!-- ko if: observacoes -->
                         <dt class="col-5 text-muted fw-normal">Observações</dt>
                         <dd class="col-7" data-bind="text: observacoes"></dd>
                         <!-- /ko -->
 
                         <dt class="col-5 text-muted fw-normal border-top pt-2 mt-1">Cadastrado em</dt>
-                        <dd class="col-7 border-top pt-2 mt-1" data-bind="text: $root.formatarData(criadoEm)"></dd>
+                        <dd class="col-7 border-top pt-2 mt-1 text-muted small"
+                            data-bind="text: $root.formatarData(criadoEm)"></dd>
                     </dl>
                 </div>
                 <div class="modal-footer">
