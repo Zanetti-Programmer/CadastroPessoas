@@ -32,6 +32,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             b.Property<DateTime?>("AtualizadoEm")
                 .HasColumnType("datetime2");
 
+            b.Property<string>("Bairro")
+                .HasMaxLength(100)
+                .HasColumnType("nvarchar(100)");
+
+            b.Property<string>("Cep")
+                .HasMaxLength(9)
+                .HasColumnType("nvarchar(9)");
+
+            b.Property<string>("Cidade")
+                .HasMaxLength(100)
+                .HasColumnType("nvarchar(100)");
+
+            b.Property<string>("Complemento")
+                .HasMaxLength(100)
+                .HasColumnType("nvarchar(100)");
+
+            b.Property<string>("Cpf")
+                .HasMaxLength(14)
+                .HasColumnType("nvarchar(14)");
+
             b.Property<DateTime>("CriadoEm")
                 .HasColumnType("datetime2");
 
@@ -43,10 +63,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 .HasMaxLength(200)
                 .HasColumnType("nvarchar(200)");
 
+            b.Property<DateTime?>("ExcluidoEm")
+                .HasColumnType("datetime2");
+
+            b.Property<string>("Logradouro")
+                .HasMaxLength(200)
+                .HasColumnType("nvarchar(200)");
+
             b.Property<string>("Nome")
                 .IsRequired()
                 .HasMaxLength(100)
                 .HasColumnType("nvarchar(100)");
+
+            b.Property<string>("Numero")
+                .HasMaxLength(20)
+                .HasColumnType("nvarchar(20)");
 
             b.Property<string>("Observacoes")
                 .HasMaxLength(500)
@@ -56,7 +87,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 .HasMaxLength(20)
                 .HasColumnType("nvarchar(20)");
 
+            b.Property<string>("Uf")
+                .HasMaxLength(2)
+                .HasColumnType("nvarchar(2)");
+
             b.HasKey("Id");
+
+            b.HasIndex("Cpf")
+                .IsUnique()
+                .HasFilter("[Cpf] IS NOT NULL");
 
             b.HasIndex("Email")
                 .IsUnique();

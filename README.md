@@ -4,96 +4,200 @@ Aplicação CRUD de cadastro de pessoas desenvolvida como avaliação técnica.
 
 ## Stack
 
-- **ASP.NET Core MVC 8** – framework web
-- **Entity Framework Core 8** – ORM / persistência
-- **Microsoft SQL Server** – banco de dados relacional
-- **Knockout.js 3.5** – MVVM no front-end
+| Camada | Tecnologia |
+|---|---|
+| Web framework | ASP.NET Core MVC 8 (.NET 8) |
+| ORM | Entity Framework Core 8 |
+| Banco de dados | Microsoft SQL Server 2022 |
+| Front-end | Knockout.js 3.5 (MVVM) + Bootstrap 5.3 |
+| Validação | FluentValidation 11 |
+| Logging | Serilog (console + arquivo rotativo diário) |
+| Documentação da API | Swagger / OpenAPI (ambiente Development) |
+| Testes | xUnit + EF Core InMemory |
+
+---
+
+## Funcionalidades
+
+- **CRUD completo** — criar, listar, editar e excluir pessoas
+- **Soft delete com Undo** — exclusão lógica (`ExcluidoEm`); toast com botão "Desfazer" disponível por 5 segundos
+- **Audit trail automático** — `CriadoEm` e `AtualizadoEm` preenchidos automaticamente pelo `DbContext`
+- **Validação dupla** — FluentValidation no servidor + validação em tempo real no cliente
+- **Busca de CEP automática** — integração com ViaCEP; dispara ao completar 8 dígitos
+- **Máscara de campos** — CPF, telefone e CEP com formatação em tempo real via bindings Knockout
+- **Validação de CPF** — algoritmo de dígitos verificadores no cliente e no servidor
+- **Idade mínima de 18 anos** — validada em ambas as camadas
+- **Paginação e ordenação** — por nome, e-mail e data de nascimento
+- **Busca com debounce** — 300ms de espera antes de filtrar
+- **Avatar com iniciais** — cor determinística por hash do nome
+- **Badge de idade** — verde (≤40), amarelo (41–60), azul (60+)
+- **Skeleton loading** — 5 linhas animadas substituem o spinner durante o carregamento
+- **Modal de confirmação** — substitui o `confirm()` nativo do browser
+- **Feedback inline de erros** — erros do servidor são mapeados diretamente no campo responsável
+
+---
 
 ## Como executar
 
 ### Pré-requisitos
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download)
-- SQL Server (LocalDB, Express ou instância completa)
+- SQL Server (Express ou instância completa)
 
-### Configurar a connection string
+### 1. Configurar a connection string
 
 Edite `CadastroPessoas/appsettings.json`:
 
 ```json
-"DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=CadastroPessoas;Trusted_Connection=True;TrustServerCertificate=True"
+"ConnectionStrings": {
+  "DefaultConnection": "Server=.\\SQLEXPRESS;Database=CadastroPessoas;Trusted_Connection=True;TrustServerCertificate=True"
+}
 ```
 
-Para SQL Server local instalado, substitua por:
+Ajuste `Server=` conforme sua instância:
 
-```
-Server=.;Database=CadastroPessoas;Trusted_Connection=True;TrustServerCertificate=True
-```
+| Instância | Valor |
+|---|---|
+| SQL Server Express local | `.\SQLEXPRESS` |
+| SQL Server Developer/padrão | `.` ou `localhost` |
+| SQL Server em outra máquina | `servidor\instancia` |
 
-### Executar
+### 2. Executar
 
 ```bash
 cd CadastroPessoas
 dotnet run
 ```
 
-O banco de dados é criado automaticamente na primeira execução (`db.Database.Migrate()`).
+O banco de dados e todas as migrações são aplicados automaticamente na primeira execução.
+
+### 3. Acessar
+
+- **Aplicação:** `https://localhost:7xxx` (porta exibida no terminal)
+- **Swagger UI:** `https://localhost:7xxx/swagger` (somente em Development)
+- **Logs:** pasta `logs/app-YYYYMMDD.log`
 
 ---
 
-## Organização do projeto
+## Rodando com Docker
+
+### Pré-requisitos
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+
+### Subir com um comando
+
+```bash
+docker-compose up --build
+```
+
+Isso inicia dois contêineres:
+
+| Serviço | Imagem | Porta |
+|---|---|---|
+| `sqlserver` | `mcr.microsoft.com/mssql/server:2022-latest` | 1433 |
+| `app` | build local (multi-stage) | 8080 |
+
+O `app` aguarda o SQL Server estar saudável antes de iniciar (healthcheck). As migrações são aplicadas automaticamente.
+
+**Acesso:** `http://localhost:8080`
+
+### Parar e limpar
+
+```bash
+docker-compose down          # para os contêineres
+docker-compose down -v       # para e remove o volume de dados
+```
+
+---
+
+## Testes
+
+```bash
+dotnet test CadastroPessoas.Tests
+```
+
+### Cobertura dos testes
+
+| Teste | Cenário |
+|---|---|
+| `CriarAsync_DadosValidos_RetornaSucesso` | Cadastro com dados corretos persiste no banco |
+| `CriarAsync_EmailDuplicado_RetornaErro` | Segundo cadastro com mesmo e-mail é rejeitado |
+| `CriarAsync_MenorDeIdade_RetornaErro` | Pessoa com menos de 18 anos é rejeitada |
+| `CriarAsync_CpfInvalido_RetornaErro` | CPF com dígitos verificadores inválidos é rejeitado |
+| `RemoverAsync_SoftDelete_NaoAparececNaListagem` | Pessoa excluída não aparece na listagem mas permanece no banco |
+
+---
+
+## Estrutura do projeto
 
 ```
-CadastroPessoas/
-├── Controllers/
-│   ├── HomeController.cs          # entrega a SPA (Index.cshtml)
-│   └── Api/
-│       └── PessoasController.cs   # endpoints REST consumidos pelo Knockout
-├── Data/
-│   └── AppDbContext.cs            # DbContext + configuração do modelo
-├── DTOs/
-│   └── PessoaDto.cs               # contrato de entrada/saída da API
-├── Migrations/                    # migrações EF Core
-├── Models/
-│   └── Pessoa.cs                  # entidade de domínio
-├── Services/
-│   ├── IPessoaService.cs          # interface do serviço
-│   └── PessoaService.cs           # lógica de negócio
-├── Views/
-│   └── Home/Index.cshtml          # página única com bindings Knockout
-└── wwwroot/
-    ├── css/site.css
-    └── js/pessoas.viewmodel.js    # ViewModel Knockout (MVVM)
+CadastroPessoas.sln
+├── CadastroPessoas/
+│   ├── Common/
+│   │   └── Result.cs                  # padrão Result (sucesso/erro/id)
+│   ├── Controllers/
+│   │   ├── HomeController.cs          # entrega a view principal
+│   │   └── Api/
+│   │       └── PessoasController.cs   # endpoints REST (GET, POST, PUT, DELETE, restaurar)
+│   ├── Data/
+│   │   └── AppDbContext.cs            # DbContext com query filter (soft delete) e audit trail
+│   ├── DTOs/
+│   │   └── PessoaDto.cs               # contrato de entrada/saída da API
+│   ├── Middleware/
+│   │   └── ExceptionMiddleware.cs     # captura exceções não tratadas, retorna JSON 500
+│   ├── Migrations/                    # migrações EF Core (aplicadas automaticamente)
+│   ├── Models/
+│   │   └── Pessoa.cs                  # entidade de domínio com audit trail e soft delete
+│   ├── Services/
+│   │   ├── IPessoaService.cs          # interface do serviço
+│   │   └── PessoaService.cs           # lógica de negócio + Serilog
+│   ├── Validators/
+│   │   └── PessoaValidator.cs         # FluentValidation (nome, e-mail, CPF, idade mínima)
+│   ├── Views/
+│   │   └── Home/Index.cshtml          # SPA com bindings Knockout
+│   ├── wwwroot/
+│   │   ├── css/site.css               # estilos + animações (skeleton, flash, fadeout)
+│   │   └── js/pessoas.viewmodel.js    # ViewModel Knockout completo
+│   ├── appsettings.json
+│   └── Program.cs                     # bootstrap: Serilog, FluentValidation, Swagger, Middleware
+│
+├── CadastroPessoas.Tests/
+│   └── Services/
+│       └── PessoaServiceTests.cs      # 5 testes com EF Core InMemory
+│
+├── Dockerfile                         # build multi-stage (sdk → runtime)
+└── docker-compose.yml                 # app + sqlserver com healthcheck
 ```
+
+---
 
 ## Decisões técnicas
 
-### Camada de serviço sem repositório
-Optei por não criar uma camada de repositório: o EF Core já implementa o padrão Repository + Unit of Work por meio do `DbContext`. Adicionar repositórios genéricos sobre o EF seria uma abstração sem ganho prático neste cenário.
+### Sem camada de repositório
+O EF Core já implementa os padrões Repository e Unit of Work por meio do `DbContext`. Adicionar repositórios genéricos sobre o EF seria uma abstração sem ganho neste cenário.
 
-### DTO separado do Model
-`PessoaDto` serve como contrato público da API. Isso evita expor propriedades de infraestrutura (`CriadoEm`, `AtualizadoEm`) no payload de entrada e simplifica a validação via Data Annotations.
+### Result pattern em vez de exceções
+Operações de negócio retornam `Result(bool Sucesso, string? Erro, int? Id)` em vez de lançar exceções. Isso torna o fluxo explícito e evita o uso de exceções para controle de fluxo esperado (ex: e-mail duplicado).
 
-### Validação dupla
-As regras de negócio (email único, idade mínima de 18 anos) são verificadas tanto no lado do cliente (Knockout.js) quanto no servidor (`PessoaService`). A validação no servidor é a autoritativa; a do cliente apenas evita round-trips desnecessários.
+### Soft delete com filtro global
+`ExcluidoEm DateTime?` na entidade + `HasQueryFilter(p => p.ExcluidoEm == null)` no `DbContext`. Todas as queries ignoram registros excluídos automaticamente. `RestaurarAsync` usa `IgnoreQueryFilters()` para acessá-los.
 
-### Unique Index no banco
-O e-mail único é garantido por índice na camada de banco de dados (`HasIndex(p => p.Email).IsUnique()`), além da verificação programática no service — defesa em profundidade.
+### Audit trail no DbContext
+`CriadoEm` e `AtualizadoEm` são preenchidos no `SaveChangesAsync` do `DbContext`, não nos services. Um único ponto de controle garante consistência independentemente de como a entidade for salva.
 
-### Knockout.js (SPA leve)
-A interface é uma Single Page simples: uma única view (`Index.cshtml`) com um ViewModel Knockout que gerencia listagem, formulário e estado. Isso elimina recarregamentos de página e demonstra o uso do padrão MVVM declarativo que o Knockout propõe.
+### Validação dupla e mapeamento de erro
+FluentValidation valida no servidor antes de qualquer acesso ao banco. O cliente valida em tempo real (sem round-trip). Erros de unicidade retornados pelo servidor (e-mail/CPF duplicado) são mapeados diretamente no campo correspondente, não apenas no toast.
 
-### Migration inclusa no projeto
-A migration `InitialCreate` foi adicionada ao repositório para que o banco seja criado automaticamente em `dotnet run` sem necessidade de executar `dotnet ef database update` manualmente.
+### Assets locais (sem CDN)
+Bootstrap e Knockout.js estão em `wwwroot/lib/`. A aplicação funciona em ambientes sem acesso à internet (ex: redes corporativas internas, contêineres sem saída externa).
 
 ---
 
 ## O que eu melhoraria com mais tempo
 
-- **Testes unitários** para `PessoaService` (xUnit + EF Core InMemory)
-- **Paginação** na listagem para grandes volumes
-- **Máscara de telefone** no front-end
-- **Soft delete** em vez de exclusão física
-- **FluentValidation** para centralizar regras de validação de forma mais expressiva
-- **Logging estruturado** com Serilog
-- **HTTPS** com certificado em ambiente de produção devidamente configurado
+- **Paginação server-side** — a paginação atual é client-side (todos os registros são carregados de uma vez). Com volume real de dados seria necessário `Skip`/`Take` na query e um endpoint com parâmetros de página.
+- **Filtros avançados** — além do campo de busca por nome/e-mail, adicionar filtros por UF, faixa etária e data de cadastro para bases maiores.
+- **Autenticação e autorização** — o sistema não tem controle de acesso. Em produção seria necessário ASP.NET Core Identity ou integração com um IdP (Azure AD, Keycloak).
+- **Testes de integração** — os testes atuais usam EF InMemory, que não valida constraints do banco. Testes contra um SQL Server real (via Testcontainers) dariam maior confiança nas migrations e nos índices únicos.
+- **CI/CD** — pipeline no GitHub Actions para rodar build + testes a cada push, com deploy automático via Docker para um ambiente de staging.

@@ -1,3 +1,4 @@
+/* ── Base ────────────────────────────────────────────────────────────────── */
 body {
     background-color: #f4f6f9;
 }
@@ -5,14 +6,6 @@ body {
 .card {
     border: none;
     box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
-}
-
-.table thead th {
-    font-size: .8rem;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: #6c757d;
-    border-bottom-width: 1px;
 }
 
 .navbar {
@@ -27,6 +20,199 @@ body {
     cursor: pointer;
 }
 
+/* ── Acessibilidade: focus ring visível em modo teclado ──────────────────── */
+:focus-visible {
+    outline: 2px solid #0d6efd;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── Tabela ──────────────────────────────────────────────────────────────── */
+.table thead th {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #5a6370; /* contraste corrigido: ratio 5.2:1 sobre branco (era #6c757d = 4.48:1) */
+    border-bottom-width: 1px;
+}
+
 .table tbody tr.cursor-pointer:hover td {
     background-color: #f0f4ff;
+}
+
+/* Linha sendo editada */
+.table tbody tr.editando td {
+    background-color: #e8f0fe;
+    border-left: 3px solid #0d6efd;
+}
+.table tbody tr.editando td:first-child {
+    border-left: 3px solid #0d6efd;
+}
+
+/* Animação de flash verde em linha recém-salva */
+@keyframes row-flash {
+    0%   { background-color: #d1e7dd; }
+    60%  { background-color: #d1e7dd; }
+    100% { background-color: transparent; }
+}
+.row-flash > td {
+    animation: row-flash 2s ease forwards;
+}
+
+/* Animação de saída na linha excluída */
+@keyframes row-fadeout {
+    from { opacity: 1; transform: translateX(0);    max-height: 60px; }
+    to   { opacity: 0; transform: translateX(24px); max-height: 0; padding: 0; }
+}
+.row-fadeout {
+    animation: row-fadeout 0.35s ease forwards;
+    pointer-events: none;
+    overflow: hidden;
+}
+.row-fadeout > td {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* ── Avatar ──────────────────────────────────────────────────────────────── */
+.avatar {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: .68rem;
+    font-weight: 700;
+    user-select: none;
+}
+
+/* ── Formulário ──────────────────────────────────────────────────────────── */
+
+/* Slide-in ao aparecer */
+@keyframes form-slide-in {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.form-slide-in {
+    animation: form-slide-in 0.22s ease;
+}
+
+/* Fieldset reset */
+fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+/* Legend como cabeçalho de seção */
+legend,
+.section-legend {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #5a6370;
+    font-weight: 600;
+    margin-bottom: .75rem;
+    margin-top: 1.25rem;
+    display: block;
+    width: 100%;
+    padding: 0;
+    float: none;
+}
+
+/* Label de campo opcional */
+.label-opcional {
+    font-size: .75rem;
+    color: #8a9299;
+    font-weight: 400;
+    margin-left: .25rem;
+}
+
+/* Toggle de endereço */
+.address-toggle {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .25rem 0;
+    user-select: none;
+    border-radius: 4px;
+}
+.address-toggle:hover .section-legend {
+    color: #0d6efd;
+}
+.address-toggle .toggle-icon {
+    color: #8a9299;
+    font-size: .8rem;
+    transition: transform .2s;
+}
+.address-toggle[aria-expanded="true"] .toggle-icon {
+    transform: rotate(180deg);
+}
+
+/* Estado "Salvo ✓" no botão */
+.btn-saved {
+    background-color: #198754 !important;
+    border-color: #198754 !important;
+    color: #fff !important;
+}
+
+/* ── Skeleton loading ────────────────────────────────────────────────────── */
+@keyframes skeleton-pulse {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.skeleton {
+    border-radius: 4px;
+    background: linear-gradient(90deg, #e9ecef 25%, #f3f5f7 50%, #e9ecef 75%);
+    background-size: 200% 100%;
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+.skeleton-text   { height: 13px; margin: 3px 0; }
+.skeleton-badge  { height: 22px; width: 56px; border-radius: 20px; display: inline-block; }
+.skeleton-btn    { height: 28px; width: 42px; border-radius: 4px; display: inline-block; }
+.skeleton-avatar { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; display: inline-block; }
+
+/* ── Kebab / dropdown de ações ───────────────────────────────────────────── */
+.btn-kebab {
+    font-size: 1.1rem;
+    line-height: 1;
+    letter-spacing: .05em;
+    padding: .15rem .5rem;
+    color: #5a6370;
+    border-color: transparent;
+    background: transparent;
+}
+.btn-kebab:hover,
+.btn-kebab:focus {
+    color: #0d6efd;
+    background-color: #f0f4ff;
+    border-color: transparent;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: #8a9299;
+}
+.empty-state .empty-icon {
+    font-size: 2.8rem;
+    margin-bottom: .75rem;
+    opacity: .5;
+}
+.empty-state h6 {
+    color: #5a6370;
+    margin-bottom: .4rem;
+}
+
+/* ── Indicador de contexto no toolbar ───────────────────────────────────── */
+.toolbar-context {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
 }

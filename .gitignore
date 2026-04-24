@@ -18,3 +18,10 @@ project.lock.json
 ## Secrets / local settings
 appsettings.*.local.json
 secrets.json
+
+## Logs gerados em runtime
+logs/
+
+## OS
+.DS_Store
+Thumbs.db

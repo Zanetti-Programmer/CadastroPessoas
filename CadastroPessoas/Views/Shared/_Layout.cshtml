@@ -16,8 +16,39 @@
     <main class="container py-4">
         @RenderBody()
     </main>
+
     <!-- Toast container -->
-    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index:1100"></div>
+    <div class="toast-container position-fixed bottom-0 end-0 p-3"
+         id="toastContainer"
+         aria-live="polite"
+         aria-atomic="false"
+         style="z-index:1100"></div>
+
+    <!-- Modal de confirmação global (reutilizável) -->
+    <div class="modal fade"
+         id="modalConfirmar"
+         tabindex="-1"
+         role="dialog"
+         aria-labelledby="modalConfirmarTitulo"
+         aria-describedby="modalConfirmarTexto"
+         data-bs-backdrop="static"
+         data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-body pt-4 pb-2 text-center">
+                    <p id="modalConfirmarTexto" class="mb-0 fs-6"></p>
+                </div>
+                <div class="modal-footer border-0 justify-content-center gap-2 pt-2 pb-3">
+                    <button type="button" class="btn btn-outline-secondary px-4" id="modalConfirmarNao">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-danger px-4" id="modalConfirmarSim">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script src="~/lib/knockout/knockout-min.js" asp-append-version="true"></script>

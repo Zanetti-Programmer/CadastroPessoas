@@ -1,124 +1,106 @@
+using CadastroPessoas.Common;
 using CadastroPessoas.Data;
 using CadastroPessoas.DTOs;
-using CadastroPessoas.Models;
+using CadastroPessoas.Validators;
 using Microsoft.EntityFrameworkCore;
-using System.Text.RegularExpressions;
 
 namespace CadastroPessoas.Services;
 
-public class PessoaService : IPessoaService
+public class PessoaService(AppDbContext context, ILogger<PessoaService> logger) : IPessoaService
 {
-    private readonly AppDbContext _context;
-
-    public PessoaService(AppDbContext context) => _context = context;
-
-    public async Task<IEnumerable<PessoaDto>> ListarAsync()
+    public async Task<IEnumerable<PessoaDto>> ListarAsync(CancellationToken ct = default)
     {
-        return await _context.Pessoas
+        return await context.Pessoas
             .OrderBy(p => p.Nome)
             .Select(p => PessoaDto.FromEntity(p))
-            .ToListAsync();
+            .ToListAsync(ct);
     }
 
-    public async Task<PessoaDto?> ObterPorIdAsync(int id)
+    public async Task<PessoaDto?> ObterPorIdAsync(int id, CancellationToken ct = default)
     {
-        var pessoa = await _context.Pessoas.FindAsync(id);
+        var pessoa = await context.Pessoas.FindAsync([id], ct);
         return pessoa is null ? null : PessoaDto.FromEntity(pessoa);
     }
 
-    public async Task<(bool Sucesso, string? Erro)> CriarAsync(PessoaDto dto)
+    public async Task<Result> CriarAsync(PessoaDto dto, CancellationToken ct = default)
     {
-        var erro = await ValidarAsync(dto);
-        if (erro is not null) return (false, erro);
+        var validacao = await ValidarAsync(dto, ct: ct);
+        if (!validacao.Sucesso) return validacao;
 
         var pessoa = dto.ToEntity();
-        pessoa.CriadoEm = DateTime.UtcNow;
-        _context.Pessoas.Add(pessoa);
-        await _context.SaveChangesAsync();
-        return (true, null);
+        context.Pessoas.Add(pessoa);
+        await context.SaveChangesAsync(ct);
+        logger.LogInformation("Pessoa criada: {Email}", dto.Email);
+        return Result.Ok(pessoa.Id);
     }
 
-    public async Task<(bool Sucesso, string? Erro)> AtualizarAsync(int id, PessoaDto dto)
+    public async Task<Result> AtualizarAsync(int id, PessoaDto dto, CancellationToken ct = default)
     {
-        var pessoa = await _context.Pessoas.FindAsync(id);
-        if (pessoa is null) return (false, "Pessoa não encontrada.");
+        var pessoa = await context.Pessoas.FindAsync([id], ct);
+        if (pessoa is null) return Result.Fail("Pessoa não encontrada.");
 
-        var erro = await ValidarAsync(dto, idExcluir: id);
-        if (erro is not null) return (false, erro);
+        var validacao = await ValidarAsync(dto, idExcluir: id, ct: ct);
+        if (!validacao.Sucesso) return validacao;
 
-        pessoa.Nome = dto.Nome;
-        pessoa.Email = dto.Email;
+        pessoa.Nome          = dto.Nome;
+        pessoa.Email         = dto.Email;
         pessoa.DataNascimento = dto.DataNascimento;
-        pessoa.Cpf = string.IsNullOrWhiteSpace(dto.Cpf) ? null : dto.Cpf;
-        pessoa.Telefone = dto.Telefone;
-        pessoa.Cep = dto.Cep;
-        pessoa.Logradouro = dto.Logradouro;
-        pessoa.Numero = dto.Numero;
-        pessoa.Complemento = dto.Complemento;
-        pessoa.Bairro = dto.Bairro;
-        pessoa.Cidade = dto.Cidade;
-        pessoa.Uf = dto.Uf;
-        pessoa.Observacoes = dto.Observacoes;
-        pessoa.AtualizadoEm = DateTime.UtcNow;
+        pessoa.Cpf           = string.IsNullOrWhiteSpace(dto.Cpf) ? null : dto.Cpf;
+        pessoa.Telefone      = dto.Telefone;
+        pessoa.Cep           = dto.Cep;
+        pessoa.Logradouro    = dto.Logradouro;
+        pessoa.Numero        = dto.Numero;
+        pessoa.Complemento   = dto.Complemento;
+        pessoa.Bairro        = dto.Bairro;
+        pessoa.Cidade        = dto.Cidade;
+        pessoa.Uf            = dto.Uf;
+        pessoa.Observacoes   = dto.Observacoes;
 
-        await _context.SaveChangesAsync();
-        return (true, null);
+        await context.SaveChangesAsync(ct);
+        logger.LogInformation("Pessoa atualizada: id={Id}", id);
+        return Result.Ok();
     }
 
-    public async Task<(bool Sucesso, string? Erro)> RemoverAsync(int id)
+    public async Task<Result> RemoverAsync(int id, CancellationToken ct = default)
     {
-        var pessoa = await _context.Pessoas.FindAsync(id);
-        if (pessoa is null) return (false, "Pessoa não encontrada.");
+        var pessoa = await context.Pessoas.FindAsync([id], ct);
+        if (pessoa is null) return Result.Fail("Pessoa não encontrada.");
 
-        _context.Pessoas.Remove(pessoa);
-        await _context.SaveChangesAsync();
-        return (true, null);
+        pessoa.ExcluidoEm = DateTime.UtcNow;
+        await context.SaveChangesAsync(ct);
+        logger.LogInformation("Pessoa removida (soft delete): id={Id}", id);
+        return Result.Ok();
     }
 
-    private async Task<string?> ValidarAsync(PessoaDto dto, int? idExcluir = null)
+    public async Task<Result> RestaurarAsync(int id, CancellationToken ct = default)
     {
-        if (CalcularIdade(dto.DataNascimento) < 18)
-            return "A pessoa deve ter pelo menos 18 anos.";
+        var pessoa = await context.Pessoas
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
 
-        if (await _context.Pessoas.AnyAsync(p => p.Email == dto.Email && p.Id != (idExcluir ?? 0)))
-            return "Este e-mail já está cadastrado.";
+        if (pessoa is null) return Result.Fail("Pessoa não encontrada.");
+        if (pessoa.ExcluidoEm is null) return Result.Fail("Pessoa não está excluída.");
 
-        if (!string.IsNullOrWhiteSpace(dto.Cpf))
-        {
-            var cpfNumeros = Regex.Replace(dto.Cpf, @"\D", "");
-            if (!ValidarCpf(cpfNumeros))
-                return "CPF inválido.";
-
-            if (await _context.Pessoas.AnyAsync(p => p.Cpf == dto.Cpf && p.Id != (idExcluir ?? 0)))
-                return "Este CPF já está cadastrado.";
-        }
-
-        return null;
+        pessoa.ExcluidoEm = null;
+        await context.SaveChangesAsync(ct);
+        logger.LogInformation("Pessoa restaurada: id={Id}", id);
+        return Result.Ok();
     }
 
-    private static int CalcularIdade(DateTime dataNascimento)
+    private async Task<Result> ValidarAsync(PessoaDto dto, int? idExcluir = null, CancellationToken ct = default)
     {
-        var hoje = DateTime.Today;
-        var idade = hoje.Year - dataNascimento.Year;
-        if (dataNascimento.Date > hoje.AddYears(-idade)) idade--;
-        return idade;
-    }
+        var validator = new PessoaValidator();
+        var resultado = await validator.ValidateAsync(dto, ct);
+        if (!resultado.IsValid)
+            return Result.Fail(resultado.Errors[0].ErrorMessage);
 
-    private static bool ValidarCpf(string cpf)
-    {
-        if (cpf.Length != 11 || cpf.Distinct().Count() == 1) return false;
+        if (await context.Pessoas.AnyAsync(p => p.Email == dto.Email && p.Id != (idExcluir ?? 0), ct))
+            return Result.Fail("Este e-mail já está cadastrado.");
 
-        int[] mult1 = [10, 9, 8, 7, 6, 5, 4, 3, 2];
-        int[] mult2 = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+        if (!string.IsNullOrWhiteSpace(dto.Cpf) &&
+            await context.Pessoas.AnyAsync(p => p.Cpf == dto.Cpf && p.Id != (idExcluir ?? 0), ct))
+            return Result.Fail("Este CPF já está cadastrado.");
 
-        var soma = cpf.Take(9).Select((c, i) => (c - '0') * mult1[i]).Sum();
-        var r = soma % 11;
-        var d1 = r < 2 ? 0 : 11 - r;
-
-        soma = cpf.Take(10).Select((c, i) => (c - '0') * mult2[i]).Sum();
-        r = soma % 11;
-        var d2 = r < 2 ? 0 : 11 - r;
-
-        return cpf[9] - '0' == d1 && cpf[10] - '0' == d2;
+        return Result.Ok();
     }
 }
